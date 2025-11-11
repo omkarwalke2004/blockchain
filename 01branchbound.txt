@@ -1,0 +1,112 @@
+import java.util.*;
+
+class Item {
+    int weight, profit;
+    double ratio;
+
+    Item(int w, int p) {
+        weight = w;
+        profit = p;
+        ratio = (double) p / w;
+    }
+}
+
+class Node {
+    int level, profit, weight;
+    double bound;
+}
+
+public class KnapsackBnB {
+
+    public static double bound(Node node, int capacity, Item[] items, int n) {
+        if (node.weight >= capacity)
+            return 0;
+
+        double profitBound = node.profit;
+        int j = node.level + 1;
+        int totalWeight = node.weight;
+
+        while (j < n && totalWeight + items[j].weight <= capacity) {
+            totalWeight += items[j].weight;
+            profitBound += items[j].profit;
+            j++;
+        }
+
+        if (j < n)
+            profitBound += (capacity - totalWeight) * items[j].ratio;
+
+        return profitBound;
+    }
+
+    public static int knapsack(int capacity, Item[] items, int n) {
+        Arrays.sort(items, (a, b) -> Double.compare(b.ratio, a.ratio));
+
+        Queue<Node> pq = new PriorityQueue<>((a, b) -> Double.compare(b.bound, a.bound));
+
+        Node u = new Node();
+        Node v = new Node();
+
+        v.level = -1;
+        v.profit = v.weight = 0;
+        v.bound = bound(v, capacity, items, n);
+
+        pq.offer(v);
+
+        int maxProfit = 0;
+
+        while (!pq.isEmpty()) {
+            v = pq.poll();
+
+            if (v.bound <= maxProfit)
+                continue;
+
+            u.level = v.level + 1;
+
+            // Take the item
+            u.weight = v.weight + items[u.level].weight;
+            u.profit = v.profit + items[u.level].profit;
+
+            if (u.weight <= capacity && u.profit > maxProfit)
+                maxProfit = u.profit;
+
+            u.bound = bound(u, capacity, items, n);
+            if (u.bound > maxProfit)
+                pq.offer(new Node(){{
+                    level=u.level; profit=u.profit; weight=u.weight; bound=u.bound;
+                }});
+
+            // Don't take the item
+            u.weight = v.weight;
+            u.profit = v.profit;
+            u.bound = bound(u, capacity, items, n);
+
+            if (u.bound > maxProfit)
+                pq.offer(new Node(){{
+                    level=u.level; profit=u.profit; weight=u.weight; bound=u.bound;
+                }});
+        }
+
+        return maxProfit;
+    }
+
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+
+        System.out.print("Enter number of items: ");
+        int n = sc.nextInt();
+        Item[] items = new Item[n];
+
+        System.out.println("Enter weight and profit of each item:");
+        for (int i = 0; i < n; i++) {
+            int w = sc.nextInt();
+            int p = sc.nextInt();
+            items[i] = new Item(w, p);
+        }
+
+        System.out.print("Enter knapsack capacity: ");
+        int capacity = sc.nextInt();
+
+        int maxProfit = knapsack(capacity, items, n);
+        System.out.println("\nMaximum Profit = " + maxProfit);
+    }
+}

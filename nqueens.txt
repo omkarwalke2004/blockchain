@@ -1,0 +1,106 @@
+import java.util.Scanner;
+
+public class NQueensStepByStep {
+    static int step = 0;
+
+    // Print the board using '*' for queen and '.' for empty
+    public static void printBoard(int[][] board, String action) {
+        System.out.println("Step " + (++step) + " : " + action);
+        int n = board.length;
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                System.out.print(board[i][j] == 1 ? " * " : " . ");
+            }
+            System.out.println();
+        }
+        System.out.println(); // blank line for readability
+    }
+
+    // Check if it's safe to place a queen at board[row][col]
+    public static boolean isSafe(int[][] board, int row, int col) {
+        int n = board.length;
+        // check column above
+        for (int i = 0; i < row; i++)
+            if (board[i][col] == 1) return false;
+
+        // check upper-left diagonal
+        for (int i = row - 1, j = col - 1; i >= 0 && j >= 0; i--, j--)
+            if (board[i][j] == 1) return false;
+
+        // check upper-right diagonal
+        for (int i = row - 1, j = col + 1; i >= 0 && j < n; i--, j++)
+            if (board[i][j] == 1) return false;
+
+        return true;
+    }
+
+    // Backtracking solver which shows steps. Returns true when a solution is found.
+    public static boolean solve(int[][] board, int row) {
+        int n = board.length;
+        if (row == n) {
+            // All queens placed -> solution found
+            printBoard(board, "Solution Found (final)");
+            return true;
+        }
+
+        // If this row already has a queen (the pre-placed first queen), skip it
+        boolean prePlacedInRow = false;
+        for (int c = 0; c < n; c++) {
+            if (board[row][c] == 1) {
+                prePlacedInRow = true;
+                break;
+            }
+        }
+        if (prePlacedInRow) {
+            // move to next row without placing in this row
+            return solve(board, row + 1);
+        }
+
+        // Try placing queen in every column of this row
+        for (int col = 0; col < n; col++) {
+            if (isSafe(board, row, col)) {
+                board[row][col] = 1;
+                printBoard(board, "Placed queen at (" + row + ", " + col + ")");
+
+                if (solve(board, row + 1)) {
+                    return true; // stop after first solution
+                }
+
+                // Backtrack: remove queen
+                board[row][col] = 0;
+                printBoard(board, "Removed queen from (" + row + ", " + col + ")");
+            }
+        }
+
+        // No valid position in this row
+        return false;
+    }
+
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Enter n (board size): ");
+        int n = sc.nextInt();
+
+        int[][] board = new int[n][n];
+
+        System.out.println("Enter initial position of the first Queen (0-based row and col):");
+        System.out.print("Row (0 to " + (n-1) + "): ");
+        int r = sc.nextInt();
+        System.out.print("Col (0 to " + (n-1) + "): ");
+        int c = sc.nextInt();
+
+        if (r < 0 || r >= n || c < 0 || c >= n) {
+            System.out.println("Invalid position. Exiting.");
+            return;
+        }
+
+        board[r][c] = 1; // place the given first queen
+        System.out.println("\nInitial board with the first queen placed:");
+        printBoard(board, "Initial placement at (" + r + ", " + c + ")");
+
+        boolean found = solve(board, 0); // start from row 0 (will skip pre-placed row)
+        if (!found) {
+            System.out.println("No solution exists with the first queen placed at (" + r + ", " + c + ").");
+        }
+    }
+}
